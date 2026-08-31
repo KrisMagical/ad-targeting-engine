@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="广告定向引擎可视化控制台：观察候选召回、谓词过滤与 eCPM 实时竞价。">
+  <meta property="og:title" content="AdScope · 广告定向控制台">
+  <meta property="og:description" content="把一次广告定向请求拆解为可观察、可解释的执行链路。">
+  <title>AdScope · 广告定向控制台</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="AdScope 首页">
+      <span class="brand-mark">A</span>
+      <span>AdScope</span>
+      <span class="brand-sub">TARGETING LAB</span>
+    </a>
+    <div class="system-state"><span class="pulse"></span><span>ENGINE ONLINE</span></div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div>
+        <p class="eyebrow">REAL-TIME DECISION SURFACE</p>
+        <h1>看见每一次<br><em>广告决策</em></h1>
+      </div>
+      <p class="intro-copy">输入一组用户画像，观察 Redis 候选召回、真值表谓词过滤与 eCPM 竞价如何共同选出最终广告。</p>
+    </section>
+
+    <section class="metrics" aria-label="系统指标">
+      <article><span>活跃广告</span><strong id="metric-active">—</strong><small id="metric-total">等待数据</small></article>
+      <article><span>累计曝光</span><strong id="metric-views">—</strong><small>Redis 实时计数</small></article>
+      <article><span>累计点击</span><strong id="metric-clicks">—</strong><small id="metric-ctr">CTR —</small></article>
+      <article><span>累计转化</span><strong id="metric-actions">—</strong><small id="metric-cvr">CVR —</small></article>
+    </section>
+
+    <div class="workspace">
+      <aside class="control-panel">
+        <div class="panel-heading">
+          <div><span class="step-index">01</span><h2>请求实验室</h2></div>
+          <span class="panel-note">USER PROFILE</span>
+        </div>
+
+        <div class="presets" role="group" aria-label="用户画像预设">
+          <button class="chip active" type="button" data-preset="tech">科技青年</button>
+          <button class="chip" type="button" data-preset="shop">购物用户</button>
+          <button class="chip" type="button" data-preset="luxury">品质人群</button>
+        </div>
+
+        <form id="target-form">
+          <div class="field-grid">
+            <label>城市<input id="city" name="city" value="北京" required></label>
+            <label>省份<input id="province" name="province" value="北京" required></label>
+          </div>
+          <div class="field-grid thirds">
+            <label>年龄<input id="age" name="age" type="number" min="1" max="120" value="25" required></label>
+            <label>性别<select id="gender" name="gender"><option value="M">男</option><option value="F">女</option></select></label>
+            <label>返回数<select id="maxAds" name="maxAds"><option>1</option><option selected>3</option><option>5</option></select></label>
+          </div>
+          <div class="field-grid">
+            <label>设备<select id="device" name="device"><option>MOBILE</option><option>TABLET</option><option>DESKTOP</option></select></label>
+            <label>操作系统<select id="os" name="os"><option>Android</option><option>iOS</option><option>Windows</option></select></label>
+          </div>
+          <label>页面关键词<input id="keywords" name="keywords" value="科技,手机,数码" placeholder="使用逗号分隔"></label>
+          <button class="primary-button" id="run-button" type="submit">
+            <span>运行定向实验</span><span aria-hidden="true">↗</span>
+          </button>
+        </form>
+        <p class="form-hint">请求将产生真实曝光记录；你可以在结果中继续模拟点击和转化。</p>
+      </aside>
+
+      <section class="results-panel" aria-live="polite">
+        <div class="panel-heading">
+          <div><span class="step-index">02</span><h2>决策透视</h2></div>
+          <div class="request-meta"><span id="request-status">READY</span><span id="elapsed">— ms</span></div>
+        </div>
+
+        <div id="empty-state" class="empty-state">
+          <div class="idle-heading">
+            <div>
+              <span class="live-label"><i></i> LIVE INVENTORY</span>
+              <h3>广告池竞价基线</h3>
+              <p>在发起实验前，先观察当前广告池的基础竞争格局。</p>
+            </div>
+            <span class="idle-hint">运行左侧实验以生成个性化决策</span>
+          </div>
+
+          <div class="idle-dashboard">
+            <article class="idle-card chart-card">
+              <div class="idle-card-title"><span>基础 eCPM 对比</span><small>¥ / 1K IMPRESSIONS</small></div>
+              <div id="idle-chart" class="idle-chart" aria-label="广告基础 eCPM 柱状图">
+                <div class="idle-bar-row"><span>智能手机</span><div><i style="width:33%"></i></div><strong>5.00</strong></div>
+                <div class="idle-bar-row"><span>购物节</span><div><i style="width:7%"></i></div><strong>1.00</strong></div>
+                <div class="idle-bar-row"><span>编程课程</span><div><i style="width:40%"></i></div><strong>6.00</strong></div>
+                <div class="idle-bar-row"><span>高端腕表</span><div><i style="width:100%"></i></div><strong>15.00</strong></div>
+              </div>
+              <div class="billing-mix">
+                <div class="billing-label"><span>计费模式构成</span><small id="billing-caption">CPM 2 · CPC 1 · CPA 1</small></div>
+                <div id="billing-bar" class="billing-bar"><i class="cpm" style="width:50%"></i><i class="cpc" style="width:25%"></i><i class="cpa" style="width:25%"></i></div>
+                <div class="billing-legend"><span><i class="cpm"></i>CPM</span><span><i class="cpc"></i>CPC</span><span><i class="cpa"></i>CPA</span></div>
+              </div>
+            </article>
+
+            <article class="idle-card flow-card">
+              <div class="idle-card-title"><span>一次请求如何决策</span><small>4 STAGES</small></div>
+              <ol class="decision-preview">
+                <li><b>01</b><div><strong>地域召回</strong><span>Redis Set 并集缩小候选范围</span></div><em>RECALL</em></li>
+                <li><b>02</b><div><strong>内容匹配</strong><span>页面关键词计算竞价加成</span></div><em>BOOST</em></li>
+                <li><b>03</b><div><strong>谓词过滤</strong><span>真值表验证多维定向条件</span></div><em>FILTER</em></li>
+                <li><b>04</b><div><strong>实时竞价</strong><span>统一 eCPM 后选出 Top N</span></div><em>RANK</em></li>
+              </ol>
+              <button class="preview-cta" type="button" id="focus-form"><span>开始一次决策实验</span><span>←</span></button>
+            </article>
+          </div>
+        </div>
+
+        <div id="result-content" class="result-content" hidden>
+          <section class="result-section">
+            <div class="section-title"><h3>候选漏斗</h3><span>PIPELINE TRACE</span></div>
+            <div id="pipeline" class="pipeline"></div>
+          </section>
+
+          <section class="result-section">
+            <div class="section-title"><h3>eCPM 竞价排行</h3><span id="candidate-count">0 CANDIDATES</span></div>
+            <div id="ranking" class="ranking"></div>
+          </section>
+
+          <section class="result-section">
+            <div class="section-title"><h3>谓词真值图谱</h3><span id="evaluation-count">BITMASK EXPLAINER</span></div>
+            <div id="predicate-visual" class="predicate-visual">
+              <article class="predicate-overview">
+                <div id="predicate-donut" class="predicate-donut" style="--pass-angle:0deg">
+                  <div><strong>0%</strong><span>总体通过率</span></div>
+                </div>
+                <div class="predicate-numbers">
+                  <div><span class="dot yes-dot"></span><strong id="predicate-passed">0</strong><small>命中候选</small></div>
+                  <div><span class="dot no-dot"></span><strong id="predicate-rejected">0</strong><small>拦截候选</small></div>
+                  <div><span class="dot rate-dot"></span><strong id="predicate-average">0%</strong><small>平均匹配度</small></div>
+                </div>
+              </article>
+              <article class="dimension-chart-card">
+                <div class="chart-head"><span>各谓词维度通过率</span><small>SAMPLED EVALUATIONS</small></div>
+                <div id="dimension-chart" class="dimension-chart"></div>
+              </article>
+            </div>
+            <div class="heatmap-card">
+              <div class="chart-head"><span>广告 × 谓词热力矩阵</span><small><i class="heat-yes"></i>通过 <i class="heat-no"></i>未通过 <i class="heat-na"></i>未配置</small></div>
+              <div id="predicate-heatmap" class="predicate-heatmap"></div>
+            </div>
+            <details class="raw-matrix">
+              <summary>查看原始位掩码明细</summary>
+              <div id="truth-table" class="truth-table"></div>
+            </details>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>

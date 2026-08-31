@@ -1,0 +1,61 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ad-targeting-engine
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 64
+          max-idle: 32
+          min-idle: 8
+          max-wait: 3000ms
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 3
+    consumer:
+      group-id: ad-targeting-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      enable-auto-commit: false
+    listener:
+      ack-mode: manual_immediate
+
+ad-engine:
+  demo:
+    # Local deterministic dataset; supports 4..100000 ads.
+    dataset-size: ${DEMO_AD_COUNT:5000}
+  kafka:
+    # Set KAFKA_ENABLED=true to enable the asynchronous behavior-learning loop.
+    enabled: ${KAFKA_ENABLED:false}
+  redis:
+    key-prefix: "ad:"
+    index-ttl-seconds: 300
+    targeting-ttl-seconds: 900
+  ecpm:
+    base-weight: 1.0
+    addition-weight: 0.5
+    default-ctr: 0.002
+    default-action-rate: 0.1
+  targeting:
+    max-matched-words: 10
+    update-cpm-interval: 100
+    max-explained-candidates: 100
+
+logging:
+  level:
+    com.ad.targeting: INFO
+    org.springframework.data.redis: WARN
